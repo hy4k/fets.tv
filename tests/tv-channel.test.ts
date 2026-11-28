@@ -181,3 +181,12 @@ test("ads: sound is a choice, and they run to the end", () => {
   // A ticker never shows the sample words in place of a missing line.
   assert.equal(fieldOf({ kind: "ticker", fields: {} }, "text"), "");
 });
+
+test("the 3D spotlight plays with or without its photo, in its own words until staff write theirs", () => {
+  const bare = slide({ kind: "spotlight", link: "https://fets.in/testdrive/" });
+  assert.equal(fieldOf(bare, "word"), "Exam ready");
+  assert.equal(fieldOf(bare, "side"), "MOCK");
+  assert.equal(fieldOf(slide({ kind: "spotlight", fields: { word: "Certified" } }), "word"), "Certified");
+  const loop = playlist([bare], TUE_1030, IST);
+  assert.deepEqual(loop.map((s) => s.kind), ["today", "spotlight"]);
+});
