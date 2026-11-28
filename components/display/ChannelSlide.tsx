@@ -31,6 +31,7 @@ export function ChannelSlide({ slide, tone }: { slide: TvSlide; tone: [string, s
     <div className="@container relative h-full w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#0d0d11] [container-type:size]">
       <Backdrop tone={tone} />
       {slide.kind === "promo" && <Promo f={f} link={link} qr={qr} tone={tone} />}
+      {slide.kind === "spotlight" && <Spotlight f={f} link={link} qr={qr} photo={slide.media_kind === "image" ? (slide.media_url ?? null) : null} />}
       {slide.kind === "batch" && <Batch f={f} link={link} qr={qr} tone={tone} />}
       {slide.kind === "partners" && <Partners f={f} tone={tone} />}
       {slide.kind === "tip" && <Tip f={f} tone={tone} />}
@@ -38,7 +39,7 @@ export function ChannelSlide({ slide, tone }: { slide: TvSlide; tone: [string, s
       {/* On the TV an ad plays full screen (AdBreak); here, in the console, it shows like a poster. */}
       {slide.kind === "ad" && <Poster slide={slide} caption="" link={link} qr={qr} />}
       {slide.kind === "ticker" && <TickerPreview text={f("text")} tone={tone} />}
-      {slide.kind !== "poster" && slide.kind !== "ad" && slide.kind !== "ticker" && <Brand tone={tone} />}
+      {slide.kind !== "poster" && slide.kind !== "ad" && slide.kind !== "ticker" && slide.kind !== "spotlight" && <Brand tone={tone} />}
     </div>
   );
 }
@@ -171,6 +172,254 @@ function Promo({ f, link, qr, tone }: { f: Field; link: string | null; qr: strin
         )}
       </div>
       {link && qr && <QrCard link={link} qr={qr} cta={f("cta")} tone={tone} />}
+    </div>
+  );
+}
+
+/* The 3D spotlight's own colours: magenta into indigo, whatever the centre's metal. */
+const SPOT = {
+  magenta: "#f24bff",
+  pink: "#ff3d9a",
+  red: "#ff2d55",
+  blue: "#3b3dff",
+  yellow: "#ffd52e",
+  cyan: "#2fd4ff",
+};
+
+/** A glossy 3D capsule: one arm of the X. */
+function Capsule({ angle, from, to, delay }: { angle: number; from: string; to: string; delay: string }) {
+  return (
+    <span
+      aria-hidden
+      className="absolute top-1/2 left-1/2 h-[66cqh] w-[11.5cqw] animate-bob rounded-full motion-reduce:animate-none"
+      style={{
+        transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+        background: `linear-gradient(180deg, ${from}, ${to})`,
+        boxShadow: [
+          "inset 0.9cqw 1.4cqh 1.6cqw rgba(255,255,255,0.45)",
+          "inset -1.2cqw -2cqh 2.4cqw rgba(40,0,60,0.35)",
+          `0 0 5cqw color-mix(in oklab, ${from} 45%, transparent)`,
+        ].join(", "),
+        animationDelay: delay,
+      }}
+    />
+  );
+}
+
+/** An outlined ring or a dot, floating. */
+function Bubble({ x, y, size, ring, color = "white", delay = "0s" }: { x: string; y: string; size: string; ring?: boolean; color?: string; delay?: string }) {
+  return (
+    <span
+      aria-hidden
+      className="absolute animate-bob rounded-full motion-reduce:animate-none"
+      style={{
+        left: x,
+        top: y,
+        width: size,
+        height: size,
+        border: ring ? `max(2px, 0.32cqw) solid ${color}` : undefined,
+        background: ring ? "transparent" : color,
+        boxShadow: ring ? `0 0 1.6cqw color-mix(in oklab, ${color} 40%, transparent)` : `0 0 1.2cqw ${color}`,
+        animationDelay: delay,
+      }}
+    />
+  );
+}
+
+/**
+ * The 3D spotlight: a glowing screen hanging in a magenta-to-indigo sky, tilted
+ * and turning slowly, with a glossy X in its middle and the slide's photo
+ * stepping out over its top edge. The words sit on the screen like a website's
+ * first page, so it reads as the start of something to book.
+ */
+function Spotlight({ f, link, qr, photo }: { f: Field; link: string | null; qr: string | null; photo: string | null }) {
+  const tags = f("tags")
+    .split(/·|,|\n/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  const chip = [SPOT.magenta, SPOT.blue, SPOT.yellow];
+  return (
+    <div
+      className="absolute inset-0 overflow-hidden"
+      style={{ background: `linear-gradient(135deg, ${SPOT.magenta} 0%, #a63fe6 30%, #5b35cf 62%, #2b2a8f 100%)` }}
+    >
+      {/* Soft light pooling in the sky behind the screen. */}
+      <div
+        aria-hidden
+        className="absolute -top-[25%] -left-[10%] h-[80%] w-[55%] animate-drift rounded-full opacity-60 blur-[60px] motion-reduce:animate-none"
+        style={{ background: "radial-gradient(circle, #ff7bff, transparent 65%)" }}
+      />
+      <div
+        aria-hidden
+        className="absolute -right-[15%] -bottom-[30%] h-[85%] w-[60%] animate-drift rounded-full opacity-50 blur-[70px] [animation-delay:-8s] motion-reduce:animate-none"
+        style={{ background: "radial-gradient(circle, #2b6bff, transparent 65%)" }}
+      />
+
+      <div className="absolute inset-0 [perspective:140cqw]">
+        <div className="absolute inset-x-[6cqw] top-[10cqh] bottom-[8cqh] animate-sway [transform-style:preserve-3d] motion-reduce:animate-none">
+          {/* The screen itself. */}
+          <div
+            className="absolute inset-0 overflow-hidden rounded-[2cqw] border border-white/10"
+            style={{
+              background: "radial-gradient(ellipse at 55% 50%, #3646cf 0%, #2a2f9c 42%, #1b1c5e 100%)",
+              boxShadow: "0 7cqh 9cqh -2cqh rgba(25,8,70,0.75), 0 2cqh 3cqh -1cqh rgba(25,8,70,0.5)",
+            }}
+          >
+            {/* Top bar, like a website. */}
+            <div className="absolute inset-x-0 top-0 flex h-[9cqh] items-center justify-between pr-[1.4cqw] pl-[2.2cqw]">
+              <span className="flex items-center gap-[0.8cqw]">
+                <LogoMark size={40} tone={[SPOT.yellow, SPOT.magenta]} className="h-[4.2cqh] w-[4.2cqh] text-white" />
+                <span className="flex flex-col leading-none">
+                  <span className="text-[min(1.5cqw,3cqh)] font-extrabold tracking-[0.04em] text-white italic">
+                    FETS<span style={{ color: SPOT.magenta }}>.online</span>
+                  </span>
+                  <span className="mt-[0.4cqh] text-[min(0.75cqw,1.5cqh)] text-white/60">Your test centre</span>
+                </span>
+              </span>
+              <span className="flex h-full items-center gap-[2.4cqw] text-[min(1cqw,2cqh)] font-semibold text-white/85">
+                <span>Exams</span>
+                <span className="relative flex h-full items-center px-[0.6cqw]">
+                  <span aria-hidden className="absolute inset-x-0 top-0 h-[70%] rounded-b-[0.4cqw]" style={{ background: SPOT.cyan, opacity: 0.55 }} />
+                  <span className="relative">Mock tests</span>
+                </span>
+                <span>Centres</span>
+                <span>Book</span>
+                <span
+                  aria-hidden
+                  className="grid h-[5cqh] w-[5cqh] grid-cols-2 place-content-center gap-[0.5cqh] rounded-[0.6cqw] p-[1.2cqh]"
+                  style={{ background: SPOT.magenta }}
+                >
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className="h-[0.7cqh] w-[0.7cqh] rounded-full bg-white" />
+                  ))}
+                </span>
+              </span>
+            </div>
+
+            {/* The glossy X, and its shadow on the floor of the screen. */}
+            <div className="absolute top-[52%] left-[47%] h-0 w-0">
+              <span
+                aria-hidden
+                className="absolute top-[30cqh] left-0 h-[5cqh] w-[34cqw] -translate-x-1/2 rounded-[50%] bg-black/40 blur-[18px]"
+              />
+              <Capsule angle={-38} from={SPOT.magenta} to={SPOT.blue} delay="0s" />
+              <Capsule angle={38} from={SPOT.pink} to={SPOT.red} delay="-3s" />
+            </div>
+
+            {/* Words on the left, like the first page of a site. */}
+            <div className="absolute top-[30%] left-[4cqw] flex w-[24cqw] flex-col gap-[2.2cqh]">
+              <Rise i={0} className="text-[min(2.8cqw,5.6cqh)] leading-none font-semibold text-white">
+                {f("eyebrow")}
+              </Rise>
+              {f("body") && (
+                <Rise i={1} className="text-[min(1.15cqw,2.3cqh)] leading-snug text-white/70">
+                  {f("body")}
+                </Rise>
+              )}
+              {f("cta") && (
+                <Rise i={2}>
+                  <span className="inline-block rounded-[0.5cqw] bg-white px-[1.4cqw] py-[1cqh] text-[min(1.1cqw,2.2cqh)] font-bold text-[#24206b] shadow-[0_1cqh_2cqh_-1cqh_rgba(0,0,0,0.6)]">
+                    {f("cta")}
+                  </span>
+                </Rise>
+              )}
+            </div>
+
+            {/* Exams as three bright chips, bottom left. */}
+            {tags.length > 0 && (
+              <div className="absolute bottom-[5cqh] left-[4cqw] flex gap-[0.6cqw]">
+                {tags.map((t, i) => (
+                  <span
+                    key={`${i}-${t}`}
+                    className="animate-rise rounded-[0.4cqw] px-[1cqw] py-[1cqh] font-mono text-[min(1cqw,2cqh)] font-bold tracking-[0.08em] uppercase motion-reduce:animate-none"
+                    style={{
+                      background: chip[i],
+                      color: i === 2 ? "#1d1a52" : "white",
+                      animationDelay: `${700 + i * 140}ms`,
+                    }}
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* The tall word down the right side. */}
+            {f("side") && (
+              <div className="absolute top-1/2 right-[2.2cqw] flex -translate-y-1/2 items-center">
+                <span className="text-[min(5.2cqw,10cqh)] leading-none font-black tracking-[0.04em] text-white uppercase [writing-mode:vertical-rl] rotate-180">
+                  {f("side")}
+                </span>
+              </div>
+            )}
+            <span
+              aria-hidden
+              className="absolute right-[6cqw] bottom-[5cqh] left-[40cqw] h-[0.5cqh] rounded-full"
+              style={{ background: `linear-gradient(90deg, transparent, ${SPOT.magenta})` }}
+            />
+
+            {/* Floating rings and dots. */}
+            <Bubble x="26cqw" y="22cqh" size="2.4cqw" ring delay="-1s" />
+            <Bubble x="60cqw" y="17cqh" size="4cqw" ring delay="-2.5s" />
+            <Bubble x="78cqw" y="20cqh" size="1.6cqw" ring color={SPOT.pink} delay="-4s" />
+            <Bubble x="34cqw" y="62cqh" size="1.3cqw" ring color={SPOT.yellow} delay="-0.5s" />
+            <Bubble x="79.2cqw" y="21.2cqh" size="0.6cqw" color={SPOT.pink} delay="-4s" />
+            <Bubble x="68cqw" y="58cqh" size="0.7cqw" color="white" delay="-2s" />
+          </div>
+
+          {/* The photo steps out over the screen's top edge; without one, the word stands alone. */}
+          {photo && (
+            <div className="pointer-events-none absolute top-[-7cqh] bottom-[9cqh] left-[47%] -translate-x-1/2 [transform:translateZ(4cqw)]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo}
+                alt=""
+                className="h-full w-auto max-w-[30cqw] animate-pop object-contain object-bottom [animation-delay:350ms] motion-reduce:animate-none"
+                style={{ filter: "drop-shadow(0 3cqh 3cqh rgba(20,6,60,0.55))" }}
+              />
+            </div>
+          )}
+
+          {/* The big word over the X. */}
+          <div className="pointer-events-none absolute top-[50%] left-[47%] flex -translate-x-1/2 flex-col items-center [transform:translateZ(6cqw)]">
+            <Rise
+              i={3}
+              className="text-center text-[min(6.2cqw,12cqh)] leading-none font-extrabold whitespace-nowrap text-white/90"
+              style={{ textShadow: "0 0.6cqh 2.4cqh rgba(60,0,80,0.45)" }}
+            >
+              {f("word")}
+            </Rise>
+            {f("sub") && (
+              <Rise i={4} className="mt-[1cqh] text-[min(1.6cqw,3.2cqh)] font-semibold text-white/75">
+                {f("sub")}
+              </Rise>
+            )}
+          </div>
+
+          {/* Scan to book, or a play button, to the right of the X. */}
+          <div className="absolute top-[40%] right-[10cqw] [transform:translateZ(3cqw)]">
+            {link && qr ? (
+              <div className="flex animate-rise flex-col items-center gap-[1.2cqh] [animation-delay:600ms] motion-reduce:animate-none">
+                <span
+                  className="w-[min(13cqw,26cqh)] rounded-[1cqw] bg-white p-[0.7cqw]"
+                  style={{ boxShadow: `0 0 0 0.4cqw ${SPOT.magenta}, 0 2cqh 4cqh -1cqh rgba(20,6,60,0.7)` }}
+                >
+                  <QrCode value={qr} className="block h-auto w-full" />
+                </span>
+                <span className="font-mono text-[min(1.1cqw,2.2cqh)] font-semibold text-white">{shortLink(link)}</span>
+              </div>
+            ) : (
+              <span className="flex items-center gap-[1cqw] text-[min(1.1cqw,2.2cqh)] font-semibold text-white/85">
+                Let&apos;s start
+                <span className="flex h-[min(4.4cqw,8.8cqh)] w-[min(4.4cqw,8.8cqh)] items-center justify-center rounded-full bg-white shadow-[0_0_3cqw_rgba(255,255,255,0.5)]">
+                  <span aria-hidden className="ml-[0.3cqw] h-0 w-0 border-y-[min(0.8cqw,1.6cqh)] border-l-[min(1.3cqw,2.6cqh)] border-y-transparent" style={{ borderLeftColor: SPOT.magenta }} />
+                </span>
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

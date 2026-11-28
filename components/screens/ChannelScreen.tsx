@@ -165,8 +165,12 @@ export function ChannelScreen() {
       notify(big, "error");
       return;
     }
-    if (next && !(ad ? /^video\//.test(next.type) : /^(image|video)\//.test(next.type))) {
-      notify(ad ? "A video ad needs an MP4 or WebM video." : "A poster is an image or a video.", "error");
+    const photo = draft?.kind === "spotlight";
+    if (next && !(ad ? /^video\//.test(next.type) : photo ? /^image\//.test(next.type) : /^(image|video)\//.test(next.type))) {
+      notify(
+        ad ? "A video ad needs an MP4 or WebM video." : photo ? "The spotlight's photo is a PNG, JPG or WebP." : "A poster is an image or a video.",
+        "error",
+      );
       return;
     }
     setFile(next);
@@ -466,11 +470,13 @@ export function ChannelScreen() {
 
               {designOf(draft.kind).media && (
                 <Field
-                  label={draft.kind === "ad" ? "Video" : "Image or video"}
+                  label={draft.kind === "ad" ? "Video" : draft.kind === "spotlight" ? "Photo (optional)" : "Image or video"}
                   note={
                     draft.kind === "ad"
                       ? "MP4 up to 30 MB · 16:9 fills the screen"
-                      : "PNG, JPG or MP4 up to 25 MB (video 30 MB) · 16:9 fills the screen"
+                      : draft.kind === "spotlight"
+                        ? "A person cut out on a see-through PNG steps out of the screen best · without one, the big word stands alone"
+                        : "PNG, JPG or MP4 up to 25 MB (video 30 MB) · 16:9 fills the screen"
                   }
                 >
                   <div className="flex flex-wrap items-center gap-[10px]">
@@ -490,7 +496,9 @@ export function ChannelScreen() {
                       accept={
                         draft.kind === "ad"
                           ? "video/mp4,video/webm"
-                          : "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+                          : draft.kind === "spotlight"
+                            ? "image/png,image/jpeg,image/webp"
+                            : "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
                       }
                       className="hidden"
                       onChange={(e) => chooseFile(e.target.files?.[0] ?? null)}

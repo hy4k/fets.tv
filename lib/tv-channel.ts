@@ -13,7 +13,7 @@
  * scrolls along the bottom of the TV with the others while nobody is called.
  */
 
-export type SlideKind = "promo" | "batch" | "partners" | "tip" | "poster" | "ad" | "ticker" | "today";
+export type SlideKind = "promo" | "spotlight" | "batch" | "partners" | "tip" | "poster" | "ad" | "ticker" | "today";
 
 export type TvSlide = {
   id: string;
@@ -93,6 +93,32 @@ export const DESIGNS: Design[] = [
       cta: "Scan to book your seat",
     },
     qr: "default",
+    seconds: 15,
+  },
+  {
+    kind: "spotlight",
+    name: "3D spotlight",
+    hint: "A glowing 3D screen in purple, with a photo bursting out of it",
+    fields: [
+      { key: "eyebrow", label: "Heading on the left", max: 30, placeholder: "Get started" },
+      { key: "word", label: "Big word in the middle", max: 14, placeholder: "Exam ready" },
+      { key: "sub", label: "Small line under it", max: 30, placeholder: "your mock exam" },
+      { key: "body", label: "A few words on the left", max: 140, placeholder: "Sit a full mock in a real test centre: the same seats, the same clock, the same calm.", multiline: true },
+      { key: "cta", label: "Button", max: 24, placeholder: "Book a seat" },
+      { key: "side", label: "Tall word on the right", max: 8, placeholder: "MOCK" },
+      { key: "tags", label: "Exams under it, with ·", max: 40, placeholder: "CMA US · ACCA · IELTS" },
+    ],
+    sample: {
+      eyebrow: "Get started",
+      word: "Exam ready",
+      sub: "your mock exam",
+      body: "Sit a full mock in a real test centre: the same seats, the same clock, the same calm.",
+      cta: "Book a seat",
+      side: "MOCK",
+      tags: "CMA US · ACCA · IELTS",
+    },
+    qr: "default",
+    media: true,
     seconds: 15,
   },
   {
